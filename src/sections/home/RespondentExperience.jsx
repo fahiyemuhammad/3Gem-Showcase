@@ -130,26 +130,6 @@ export default function RespondentExperience() {
               <figure
                 className="frame"
                 data-lightbox=""
-                data-caption="Click-to-select body map — respondents highlight or select directly on stimulus material, capturing precise engagement."
-              >
-                <div className="frame-media" style={{ "--ar": "1724/906" }}>
-                  <img
-                    src="/media/asset-018.jpg"
-                    alt="Interactive survey question asking which area of the body needs the most attention, with front and back body outline illustrations to click on"
-                    loading="lazy"
-                    width="1724"
-                    height="906"
-                  />
-                </div>
-                <figcaption className="frame-caption">
-                  <span>Click-to-select concept testing on stimulus material.</span>
-                </figcaption>
-              </figure>
-            </div>
-            <div className="gallery-item">
-              <figure
-                className="frame"
-                data-lightbox=""
                 data-caption="An in-survey, conversational chatbot that adapts its follow-up to each respondent's answers in real time."
               >
                 <div className="frame-media" style={{ "--ar": "1609/845" }}>

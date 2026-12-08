@@ -28,7 +28,7 @@
   --shadow-deep: 0 2px 4px rgba(27,26,23,.06), 0 40px 80px -30px rgba(27,26,23,.45);
 
   --gutter: clamp(20px, 5vw, 64px);
-  --maxw: 1240px;
+  --maxw: 1400px;
 
   --ease: cubic-bezier(.16,.8,.24,1);
   --dur-s: .45s;
