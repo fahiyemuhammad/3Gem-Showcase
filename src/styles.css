@@ -135,16 +135,53 @@ p.lede{
    Reveal-on-scroll
    ========================================================================== */
 
-.reveal{
+/* Replays in both directions: JS toggles .is-visible as an element enters or
+   fully leaves the viewport, and .is-above when it left through the top, so it
+   rises in from below when scrolling down and settles from above when scrolling
+   up. Motion uses the individual `translate` property so it never fights the
+   hover `transform` lifts on cards, frames and buttons. */
+.reveal{ opacity: 0; }
+.reveal.is-above{ --reveal-from: -40px; }
+.reveal.is-visible{
+  animation: reveal-in 1s var(--ease) var(--reveal-delay, 0s) both;
+}
+@keyframes reveal-in{
+  from{ opacity: 0; translate: 0 var(--reveal-from, 40px); }
+  to{   opacity: 1; translate: 0 0; }
+}
+
+/* Staggered children: items inside a revealing group cascade in one by one. */
+:is(.reveal .feature-grid, .reveal .grid-9, .reveal .checklist,
+    .stat-row.reveal, .timeline.reveal, .pill-row.reveal, .showcase-duo.reveal,
+    .hero-actions.reveal, .closing-actions.reveal) > *{
   opacity: 0;
-  transform: translateY(28px);
-  transition: opacity var(--dur-m) var(--ease), transform var(--dur-m) var(--ease);
-  transition-delay: var(--reveal-delay, 0s);
 }
-.reveal.is-visible{ opacity: 1; transform: translateY(0); }
-@media (prefers-reduced-motion: reduce){
-  .reveal{ opacity: 1; transform: none; }
+:is(.reveal.is-visible .feature-grid, .reveal.is-visible .grid-9, .reveal.is-visible .checklist,
+    .stat-row.reveal.is-visible, .timeline.reveal.is-visible, .pill-row.reveal.is-visible,
+    .showcase-duo.reveal.is-visible, .hero-actions.reveal.is-visible,
+    .closing-actions.reveal.is-visible) > *{
+  animation: stagger-in .85s var(--ease) calc(var(--reveal-delay, 0s) + .12s + var(--i, 0) * 75ms) both;
 }
+@keyframes stagger-in{
+  from{ opacity: 0; translate: 0 calc(var(--reveal-from, 40px) * .55); }
+  to{   opacity: 1; translate: 0 0; }
+}
+:where(.feature-grid, .grid-9, .checklist, .stat-row, .timeline, .pill-row, .showcase-duo, .hero-actions, .closing-actions) > :nth-child(2){ --i: 1; }
+:where(.feature-grid, .grid-9, .checklist, .stat-row, .timeline, .pill-row, .showcase-duo, .hero-actions, .closing-actions) > :nth-child(3){ --i: 2; }
+:where(.feature-grid, .grid-9, .checklist, .stat-row, .timeline, .pill-row, .showcase-duo, .hero-actions, .closing-actions) > :nth-child(4){ --i: 3; }
+:where(.feature-grid, .grid-9, .checklist, .stat-row, .timeline, .pill-row, .showcase-duo, .hero-actions, .closing-actions) > :nth-child(5){ --i: 4; }
+:where(.feature-grid, .grid-9, .checklist, .stat-row, .timeline, .pill-row, .showcase-duo, .hero-actions, .closing-actions) > :nth-child(6){ --i: 5; }
+:where(.feature-grid, .grid-9, .checklist, .stat-row, .timeline, .pill-row, .showcase-duo, .hero-actions, .closing-actions) > :nth-child(7){ --i: 6; }
+:where(.feature-grid, .grid-9, .checklist, .stat-row, .timeline, .pill-row, .showcase-duo, .hero-actions, .closing-actions) > :nth-child(8){ --i: 7; }
+:where(.feature-grid, .grid-9, .checklist, .stat-row, .timeline, .pill-row, .showcase-duo, .hero-actions, .closing-actions) > :nth-child(9){ --i: 8; }
+
+/* Scroll-linked (scrubbed) motion: values are written by JS on every frame,
+   so these follow the scrollbar exactly in both directions. */
+.showcase-solo, .overview-video{ perspective: 1800px; }
+.showcase-solo .frame, .overview-video > .frame{ transform-origin: 50% 0; }
+.js-scrub{ will-change: translate, scale, rotate, opacity; }
+/* (prefers-reduced-motion: the global rule at the top shortens every animation
+   to an instant, and JS marks all .reveal elements visible without scrubbing.) */
 
 /* ==========================================================================
    Nav
@@ -163,9 +200,9 @@ p.lede{
   color: var(--ink);
 }
 .site-nav.is-scrolled{
-  background: rgba(255, 255, 255, .88);
-  backdrop-filter: blur(14px) saturate(1.4);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  background: rgba(255, 255, 255, .6);
+  backdrop-filter: blur(20px) saturate(1.8);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
   padding-block: 13px;
   border-bottom-color: var(--line);
   box-shadow: 0 8px 30px -20px rgba(27,26,23,.18);
@@ -597,7 +634,7 @@ footer.site-footer{ border-top: 1px solid var(--line-strong); }
   display: grid;
   grid-template-columns: minmax(0,1fr) minmax(0,1fr);
   gap: 56px;
-  align-items: end;
+  align-items: start;
 }
 @media (max-width: 860px){ .dev-header{ grid-template-columns: 1fr; gap: 24px; } }
 
@@ -1064,7 +1101,7 @@ main > section.closing{ border-top: 5px solid var(--gold); }
   gap: 14px;
   opacity: .85;
 }
-.closing-logo img{ height: 22px; }
+.closing-logo img{ height: 26px; width: auto; }
 .closing-logo span{ font-size: 13px; color: var(--ink-soft); letter-spacing: .04em; }
 
 footer.site-footer{

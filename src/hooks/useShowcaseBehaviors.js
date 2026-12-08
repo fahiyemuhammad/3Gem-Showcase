@@ -105,24 +105,95 @@ export default function useShowcaseBehaviors(onViewChange) {
       });
     });
 
-    /* ---------- Reveal on scroll ---------- */
+    /* ---------- Reveal on scroll (replays in both directions) ---------- */
+    // Shown once 15% of an element is on screen; reset only after it has left the
+    // viewport completely, so nothing visibly pops out. `.is-above` records that it
+    // left through the top, so on the way back up it settles in from above.
     const revealEls = $$(".reveal");
     if ("IntersectionObserver" in window && revealEls.length && !reduceMotion) {
       const ro = new IntersectionObserver(
-        (entries, obs) => {
+        (entries) => {
           entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add("is-visible");
-              obs.unobserve(entry.target);
+            const el = entry.target;
+            if (!entry.isIntersecting) {
+              el.classList.remove("is-visible");
+              el.classList.toggle("is-above", entry.boundingClientRect.bottom <= 0);
+            } else if (entry.intersectionRatio >= 0.15 || entry.intersectionRect.height >= window.innerHeight * 0.5) {
+              el.classList.add("is-visible");
             }
           });
         },
-        { threshold: 0.12, rootMargin: "0px 0px -8% 0px" },
+        { threshold: [0, 0.15, 0.3, 0.5] },
       );
       revealEls.forEach((el) => ro.observe(el));
       observers.push(ro);
     } else {
       revealEls.forEach((el) => el.classList.add("is-visible"));
+    }
+
+    /* ---------- Scroll-linked motion (scrubbed to the scroll position) ---------- */
+    let rafId = 0;
+    if (!reduceMotion) {
+      const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
+      const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+
+      const heroes = $$(".hero").map((hero) => ({
+        hero,
+        wrap: hero.querySelector(".wrap"),
+        field: hero.querySelector(".hero-field"),
+        grid: hero.querySelector(".hero-grid"),
+      }));
+      // Large hero screenshots tilt up into place; other media settle in scale.
+      const tilted = $$(".showcase-solo .frame, .overview-video > .frame");
+      const scaled = $$(".showcase-duo .frame, .split-media .frame");
+      [...heroes.flatMap((h) => [h.wrap, h.field, h.grid]), ...tilted, ...scaled]
+        .filter(Boolean)
+        .forEach((el) => el.classList.add("js-scrub"));
+
+      // How far an element has travelled up from the bottom edge (0 → 1).
+      const entry = (r, vh, span) => easeOut(clamp((vh - r.top) / (vh * span)));
+
+      const update = () => {
+        rafId = 0;
+        const vh = window.innerHeight;
+
+        heroes.forEach(({ hero, wrap, field, grid }) => {
+          const r = hero.getBoundingClientRect();
+          if (!r.height || r.bottom < -50) return; // hidden view, or scrolled well past
+          const p = clamp(-r.top / r.height);
+          if (wrap) {
+            wrap.style.translate = `0 ${(p * r.height * 0.3).toFixed(1)}px`;
+            wrap.style.opacity = clamp(1 - p * 1.35).toFixed(3);
+          }
+          if (field) {
+            field.style.translate = `0 ${(p * r.height * 0.14).toFixed(1)}px`;
+            field.style.scale = (1 + p * 0.12).toFixed(4);
+          }
+          if (grid) grid.style.translate = `0 ${(p * r.height * 0.06).toFixed(1)}px`;
+        });
+
+        tilted.forEach((el) => {
+          const r = el.getBoundingClientRect();
+          if (!r.height || r.bottom < 0 || r.top > vh) return;
+          const p = entry(r, vh, 0.85);
+          el.style.rotate = `x ${((1 - p) * 14).toFixed(2)}deg`;
+          el.style.scale = (0.92 + p * 0.08).toFixed(4);
+        });
+
+        scaled.forEach((el) => {
+          const r = el.getBoundingClientRect();
+          if (!r.height || r.bottom < 0 || r.top > vh) return;
+          el.style.scale = (0.94 + entry(r, vh, 0.75) * 0.06).toFixed(4);
+        });
+      };
+      const requestUpdate = () => {
+        if (!rafId) rafId = requestAnimationFrame(update);
+      };
+      on(window, "scroll", requestUpdate, { passive: true });
+      on(window, "resize", requestUpdate);
+      // View switches change which elements are laid out; re-measure after them.
+      $$("[data-view]").forEach((a) => on(a, "click", () => setTimeout(requestUpdate, 50)));
+      update();
     }
 
     /* ---------- Lightbox for images ---------- */
@@ -204,6 +275,7 @@ export default function useShowcaseBehaviors(onViewChange) {
 
     return () => {
       controller.abort();
+      if (rafId) cancelAnimationFrame(rafId);
       observers.forEach((o) => o.disconnect());
     };
   }, []);
